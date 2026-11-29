@@ -8,6 +8,8 @@ use MarketDataApp\Endpoints\Responses\Options\OptionQuote;
 use MarketDataApp\Endpoints\Responses\Options\Quotes;
 use MarketDataApp\Enums\DateFormat;
 use MarketDataApp\Enums\Format;
+use MarketDataApp\Enums\Model;
+use MarketDataApp\Exceptions\BadStatusCodeError;
 
 /**
  * Integration tests for the Options Quotes endpoint.
@@ -361,144 +363,63 @@ class QuotesTest extends OptionsTestCase
     }
 
     // ========================================================================
-    // MODEL PARAMETER (API release 3.0.0)
-    //
-    // bsm (Black-Scholes-Merton) prices every contract without an
-    // early-exercise premium, while bjs, crr and baw price American contracts
-    // with one. AAPL230120P00150000 was a deep in-the-money American put on
-    // 2023-01-10 (AAPL traded near $130), so its early-exercise premium is
-    // not zero and bsm must price it differently from each American model.
-    // bjs is the documented default for American contracts, so it cannot be
-    // distinguished from the unfiltered (no `model`) call by its output; crr
-    // and baw are compared against both bsm and the unfiltered call, since a
-    // server that silently fell back to the default for either would still
-    // look different from bsm without actually implementing them.
+    // MODEL PARAMETER
+    // AAPL230120P00150000 on 2023-01-10 is a deep in-the-money American put
+    // (AAPL closed near $130), so its early-exercise premium makes each named
+    // model price it differently. The API applies bjs to American contracts
+    // when model is omitted, and `default` is the same as no model.
     // ========================================================================
 
-    /**
-     * Test quotes with model=bsm prices a deep ITM American put differently
-     * from model=crr.
-     *
-     * If the server ignored `model`, both calls would return the same
-     * (American-default) values and this assertion would fail.
-     */
     #[\PHPUnit\Framework\Attributes\Group('ci')]
-    public function testQuotes_withModelBsm_pricesDifferentlyFromAmericanModel(): void
+    public function testQuotes_withEachModel_pricesWithThatModel(): void
     {
-        $bsm = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'bsm');
-        $crr = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'crr');
-
-        $this->assertEquals('ok', $bsm->status);
-        $this->assertEquals('ok', $crr->status);
-
-        $this->assertTrue(
-            $bsm->quotes[0]->implied_volatility !== $crr->quotes[0]->implied_volatility
-                || $bsm->quotes[0]->delta !== $crr->quotes[0]->delta,
-            'model=bsm and model=crr should price this deep ITM American put differently'
+        $pricing = fn(?Model $model): array => $this->pricing(
+            $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: $model)
         );
+
+        $unfiltered = $pricing(null);
+        $bsm = $pricing(Model::BSM);
+        $crr = $pricing(Model::CRR);
+        $baw = $pricing(Model::BAW);
+
+        $this->assertNotEquals($unfiltered, $bsm, 'bsm must differ from the default pricing');
+        $this->assertNotEquals($unfiltered, $crr, 'crr must differ from the default pricing');
+        $this->assertNotEquals($unfiltered, $baw, 'baw must differ from the default pricing');
+        $this->assertNotEquals($bsm, $crr, 'bsm and crr must differ');
+        $this->assertNotEquals($bsm, $baw, 'bsm and baw must differ');
+        $this->assertNotEquals($crr, $baw, 'crr and baw must differ');
+        $this->assertEquals($unfiltered, $pricing(Model::BJS), 'bjs is the default model of American contracts');
+        $this->assertEquals($unfiltered, $pricing(Model::DEFAULT), 'default is the same as no model');
     }
 
-    /**
-     * Test quotes with model=bjs prices a deep ITM American put differently
-     * from model=bsm.
-     *
-     * bjs is the documented default for American contracts, so this cannot
-     * also be compared against the unfiltered call: both would be expected
-     * to return the same values whether or not `model=bjs` was respected.
-     */
     #[\PHPUnit\Framework\Attributes\Group('ci')]
-    public function testQuotes_withModelBjs_pricesDifferentlyFromEuropeanModel(): void
+    public function testQuotes_withModelOnCurrentQuote_throws400(): void
     {
-        $bjs = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'bjs');
-        $bsm = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'bsm');
-
-        $this->assertEquals('ok', $bjs->status);
-        $this->assertEquals('ok', $bsm->status);
-
-        $this->assertTrue(
-            $bjs->quotes[0]->implied_volatility !== $bsm->quotes[0]->implied_volatility
-                || $bjs->quotes[0]->delta !== $bsm->quotes[0]->delta,
-            'model=bjs and model=bsm should price this deep ITM American put differently'
-        );
-    }
-
-    /**
-     * Test quotes with model=crr prices a deep ITM American put differently
-     * from both model=bsm and the unfiltered (no `model`) call.
-     *
-     * The second comparison catches a server that silently falls back to the
-     * default (bjs) for a value it does not actually implement: that would
-     * still differ from bsm, so the first comparison alone cannot tell crr
-     * apart from a no-op.
-     */
-    #[\PHPUnit\Framework\Attributes\Group('ci')]
-    public function testQuotes_withModelCrr_pricesDifferentlyFromEuropeanModel(): void
-    {
-        $crr = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'crr');
-        $bsm = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'bsm');
-        $default = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10');
-
-        $this->assertEquals('ok', $crr->status);
-        $this->assertEquals('ok', $bsm->status);
-        $this->assertEquals('ok', $default->status);
-
-        $this->assertTrue(
-            $crr->quotes[0]->implied_volatility !== $bsm->quotes[0]->implied_volatility
-                || $crr->quotes[0]->delta !== $bsm->quotes[0]->delta,
-            'model=crr and model=bsm should price this deep ITM American put differently'
-        );
-        $this->assertTrue(
-            $crr->quotes[0]->implied_volatility !== $default->quotes[0]->implied_volatility
-                || $crr->quotes[0]->delta !== $default->quotes[0]->delta,
-            'model=crr must not silently fall back to the default (bjs) pricing'
-        );
-    }
-
-    /**
-     * Test quotes with model=baw prices a deep ITM American put differently
-     * from both model=bsm and the unfiltered (no `model`) call.
-     *
-     * The second comparison catches a server that silently falls back to the
-     * default (bjs) for a value it does not actually implement: that would
-     * still differ from bsm, so the first comparison alone cannot tell baw
-     * apart from a no-op.
-     */
-    #[\PHPUnit\Framework\Attributes\Group('ci')]
-    public function testQuotes_withModelBaw_pricesDifferentlyFromEuropeanModel(): void
-    {
-        $baw = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'baw');
-        $bsm = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'bsm');
-        $default = $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10');
-
-        $this->assertEquals('ok', $baw->status);
-        $this->assertEquals('ok', $bsm->status);
-        $this->assertEquals('ok', $default->status);
-
-        $this->assertTrue(
-            $baw->quotes[0]->implied_volatility !== $bsm->quotes[0]->implied_volatility
-                || $baw->quotes[0]->delta !== $bsm->quotes[0]->delta,
-            'model=baw and model=bsm should price this deep ITM American put differently'
-        );
-        $this->assertTrue(
-            $baw->quotes[0]->implied_volatility !== $default->quotes[0]->implied_volatility
-                || $baw->quotes[0]->delta !== $default->quotes[0]->delta,
-            'model=baw must not silently fall back to the default (bjs) pricing'
-        );
-    }
-
-    /**
-     * Test quotes with model but without date, from or to is rejected with a 400.
-     *
-     * Per the API: "Without date, from or to, the request is rejected with a 400."
-     * A real-time request without `model` succeeds (see testQuotes_success),
-     * so a server that ignored `model` here would not throw.
-     */
-    #[\PHPUnit\Framework\Attributes\Group('ci')]
-    public function testQuotes_withModelWithoutDateFromTo_throws400(): void
-    {
-        $this->expectException(\MarketDataApp\Exceptions\BadStatusCodeError::class);
+        $this->expectException(BadStatusCodeError::class);
         $this->expectExceptionCode(400);
+        $this->expectExceptionMessage("The 'model' parameter applies only to historical requests");
 
-        $this->client->options->quotes(option_symbols: 'AAPL281215C00400000', model: 'bsm');
+        $this->client->options->quotes(option_symbols: 'AAPL281215C00400000', model: Model::BJS);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testQuotes_withUnknownModel_throws400(): void
+    {
+        $this->expectException(BadStatusCodeError::class);
+        $this->expectExceptionCode(400);
+        $this->expectExceptionMessage('Invalid model');
+
+        $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'unknown');
+    }
+
+    /**
+     * @return array{0: float|null, 1: float|null} The implied volatility and delta of the only quote.
+     */
+    private function pricing(Quotes $response): array
+    {
+        $this->assertSame('ok', $response->status);
+        $this->assertCount(1, $response->quotes);
+
+        return [$response->quotes[0]->implied_volatility, $response->quotes[0]->delta];
     }
 }

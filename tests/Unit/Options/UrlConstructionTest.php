@@ -15,6 +15,7 @@ use MarketDataApp\Enums\Model;
 use MarketDataApp\Enums\Range;
 use MarketDataApp\Enums\Side;
 use MarketDataApp\Tests\Traits\MockResponses;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -1544,295 +1545,6 @@ class UrlConstructionTest extends TestCase
         $this->assertEquals('100', $query['minVolume']);
     }
 
-    /**
-     * Test option chain URL with model parameter (bsm).
-     *
-     * API release 3.0.0: `model` selects the pricing model used for `iv` and the greeks
-     * on a historical request.
-     */
-    public function testOptionChain_withModelBsm_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: 'bsm');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bsm', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter (bjs).
-     */
-    public function testOptionChain_withModelBjs_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: 'bjs');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bjs', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter (crr).
-     */
-    public function testOptionChain_withModelCrr_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: 'crr');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('crr', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter (baw).
-     */
-    public function testOptionChain_withModelBaw_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: 'baw');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('baw', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter as the Model enum (BSM).
-     */
-    public function testOptionChain_withModelEnumBsm_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode(['s' => 'ok', 'optionSymbol' => ['AAPL240119C00150000']]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: Model::BSM);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bsm', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter as the Model enum (BJS).
-     */
-    public function testOptionChain_withModelEnumBjs_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode(['s' => 'ok', 'optionSymbol' => ['AAPL240119C00150000']]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: Model::BJS);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bjs', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter as the Model enum (CRR).
-     */
-    public function testOptionChain_withModelEnumCrr_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode(['s' => 'ok', 'optionSymbol' => ['AAPL240119C00150000']]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: Model::CRR);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('crr', $query['model']);
-    }
-
-    /**
-     * Test option chain URL with model parameter as the Model enum (BAW).
-     */
-    public function testOptionChain_withModelEnumBaw_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode(['s' => 'ok', 'optionSymbol' => ['AAPL240119C00150000']]))
-        ]);
-
-        $this->client->options->option_chain('AAPL', date: '2024-01-15', model: Model::BAW);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('baw', $query['model']);
-    }
-
-    /**
-     * Test option chain URL omits model parameter when not specified.
-     *
-     * Regression: calling option_chain() without model keeps sending no model
-     * parameter, as it did before API release 3.0.0.
-     */
-    public function testOptionChain_withoutModel_omitsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->option_chain('AAPL');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayNotHasKey('model', $query);
-    }
-
     // ========================================================================
     // QUOTES ENDPOINT
     // API: GET /v1/options/quotes/{optionSymbol}/
@@ -1974,407 +1686,6 @@ class UrlConstructionTest extends TestCase
     }
 
     /**
-     * Test quotes URL with model parameter (bsm).
-     *
-     * API release 3.0.0: `model` selects the pricing model used for `iv` and the greeks
-     * on a historical request (date, from or to).
-     */
-    public function testQuotes_withModelBsm_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: 'bsm');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bsm', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter (bjs).
-     */
-    public function testQuotes_withModelBjs_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: 'bjs');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bjs', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter (crr).
-     */
-    public function testQuotes_withModelCrr_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: 'crr');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('crr', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter (baw).
-     */
-    public function testQuotes_withModelBaw_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: 'baw');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('baw', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter as the Model enum (BSM).
-     */
-    public function testQuotes_withModelEnumBsm_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: Model::BSM);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bsm', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter as the Model enum (BJS).
-     */
-    public function testQuotes_withModelEnumBjs_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: Model::BJS);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('bjs', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter as the Model enum (CRR).
-     */
-    public function testQuotes_withModelEnumCrr_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: Model::CRR);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('crr', $query['model']);
-    }
-
-    /**
-     * Test quotes URL with model parameter as the Model enum (BAW).
-     */
-    public function testQuotes_withModelEnumBaw_addsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000', date: '2024-01-15', model: Model::BAW);
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayHasKey('model', $query);
-        $this->assertEquals('baw', $query['model']);
-    }
-
-    /**
-     * Test quotes URL omits model parameter when not specified.
-     *
-     * Regression: calling quotes() without model keeps sending no model
-     * parameter, as it did before API release 3.0.0.
-     */
-    public function testQuotes_withoutModel_omitsParameter(): void
-    {
-        $this->setMockResponsesWithHistory([
-            new Response(200, [], json_encode([
-                's' => 'ok',
-                'optionSymbol' => ['AAPL240119C00150000'],
-                'underlying' => ['AAPL'],
-                'expiration' => [1705622400],
-                'side' => ['call'],
-                'strike' => [150.0],
-                'firstTraded' => [1234567890],
-                'dte' => [30],
-                'updated' => [1234567890],
-                'bid' => [5.0],
-                'bidSize' => [10],
-                'mid' => [5.5],
-                'ask' => [6.0],
-                'askSize' => [10],
-                'last' => [5.5],
-                'openInterest' => [1000],
-                'volume' => [500],
-                'inTheMoney' => [true],
-                'intrinsicValue' => [10.0],
-                'extrinsicValue' => [5.0],
-                'underlyingPrice' => [160.0],
-                'iv' => [0.25],
-                'delta' => [0.65],
-                'gamma' => [0.02],
-                'theta' => [-0.05],
-                'vega' => [0.15],
-                'rho' => [0.03]
-            ]))
-        ]);
-
-        $this->client->options->quotes('AAPL240119C00150000');
-
-        $query = $this->parseQuery($this->getLastRequestQuery());
-        $this->assertArrayNotHasKey('model', $query);
-    }
-
-    /**
      * Test quotes URL for multiple option symbols makes concurrent requests.
      */
     public function testQuotes_multipleSymbols_makesConcurrentRequests(): void
@@ -2425,88 +1736,132 @@ class UrlConstructionTest extends TestCase
         $this->assertContains('v1/options/quotes/AAPL240119P00150000/', $paths);
     }
 
+    // ========================================================================
+    // MODEL PARAMETER
+    // API: ?model= on /v1/options/chain/ and /v1/options/quotes/
+    // ========================================================================
+
+    // Mock responses: FROM real API output (captured on 2026-11-29, model=crr, date=2023-01-10)
+    private const MODEL_CHAIN_RESPONSE = '{"s":"ok","optionSymbol":["AAPL230120P00150000"],"underlying":["AAPL"],"expiration":[1674248400],"side":["put"],"strike":[150],"firstTraded":[1600090200],"dte":[10],"updated":[1673384400],"bid":[19.2],"bidSize":[140],"mid":[19.35],"ask":[19.5],"askSize":[26],"last":[19.65],"openInterest":[18784],"volume":[2991],"inTheMoney":[true],"intrinsicValue":[19.27],"extrinsicValue":[0.08],"underlyingPrice":[130.73],"iv":[0.4727],"delta":[-0.9652],"gamma":[0.0097],"theta":[-0.0314],"vega":[0.0178]}';
+    private const MODEL_PUT_QUOTE_RESPONSE = '{"s":"ok","optionSymbol":["AAPL230120P00150000"],"underlying":["AAPL"],"expiration":[1674248400],"side":["put"],"strike":[150],"firstTraded":[1600090200],"dte":[10],"updated":[1673384400],"bid":[19.2],"bidSize":[140],"mid":[19.35],"ask":[19.5],"askSize":[26],"last":[19.65],"openInterest":[18784],"volume":[2991],"inTheMoney":[true],"intrinsicValue":[19.27],"extrinsicValue":[0.08],"underlyingPrice":[130.73],"iv":[0.4727],"delta":[-0.9652],"gamma":[0.0097],"theta":[-0.0314],"vega":[0.0178]}';
+    private const MODEL_CALL_QUOTE_RESPONSE = '{"s":"ok","optionSymbol":["AAPL230120C00150000"],"underlying":["AAPL"],"expiration":[1674248400],"side":["call"],"strike":[150],"firstTraded":[1600090200],"dte":[10],"updated":[1673384400],"bid":[0.03],"bidSize":[139],"mid":[0.04],"ask":[0.04],"askSize":[1210],"last":[0.03],"openInterest":[96212],"volume":[1090],"inTheMoney":[false],"intrinsicValue":[0],"extrinsicValue":[0.04],"underlyingPrice":[130.73],"iv":[0.3653],"delta":[0.0128],"gamma":[0.0042],"theta":[-0.0133],"vega":[0.0068]}';
+    private const MODEL_PUT_QUOTE_CSV_RESPONSE = "optionSymbol,underlying,expiration,side,strike,firstTraded,dte,updated,bid,bidSize,mid,ask,askSize,last,openInterest,volume,inTheMoney,intrinsicValue,extrinsicValue,underlyingPrice,iv,delta,gamma,theta,vega\r\nAAPL230120P00150000,AAPL,1674248400,put,150,1600090200,10,1673384400,19.2,140,19.35,19.5,26,19.65,18784,2991,True,19.27,0.08,130.73,0.4727,-0.9652,0.0097,-0.0314,0.0178\r\n";
+
     /**
-     * Test quotes URL for multiple option symbols (JSON fan-out) forwards
-     * model to every concurrent request.
+     * Every documented model name, as a string and as a Model case, with the value the API expects.
      */
-    public function testQuotes_multipleSymbols_withModel_forwardsParameterToEveryRequest(): void
+    public static function modelProvider(): array
     {
-        $mockResponse = json_encode([
-            's' => 'ok',
-            'optionSymbol' => ['AAPL240119C00150000'],
-            'underlying' => ['AAPL'],
-            'expiration' => [1705622400],
-            'side' => ['call'],
-            'strike' => [150.0],
-            'firstTraded' => [1234567890],
-            'dte' => [30],
-            'updated' => [1234567890],
-            'bid' => [5.0],
-            'bidSize' => [10],
-            'mid' => [5.5],
-            'ask' => [6.0],
-            'askSize' => [10],
-            'last' => [5.5],
-            'openInterest' => [1000],
-            'volume' => [500],
-            'inTheMoney' => [true],
-            'intrinsicValue' => [10.0],
-            'extrinsicValue' => [5.0],
-            'underlyingPrice' => [160.0],
-            'iv' => [0.25],
-            'delta' => [0.65],
-            'gamma' => [0.02],
-            'theta' => [-0.05],
-            'vega' => [0.15],
-            'rho' => [0.03]
-        ]);
+        $cases = [];
+        foreach (Model::cases() as $model) {
+            $cases["string {$model->value}"] = [$model->value, $model->value];
+            $cases["Model::{$model->name}"] = [$model, $model->value];
+        }
 
+        return $cases;
+    }
+
+    #[DataProvider('modelProvider')]
+    public function testOptionChain_withModel_sendsModelValue(string|Model $model, string $expected): void
+    {
+        $this->setMockResponsesWithHistory([new Response(203, [], self::MODEL_CHAIN_RESPONSE)]);
+
+        $this->client->options->option_chain('AAPL', date: '2023-01-10', model: $model);
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertSame($expected, $query['model']);
+        $this->assertSame('2023-01-10', $query['date']);
+    }
+
+    public function testOptionChain_withoutModel_omitsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([new Response(203, [], self::MODEL_CHAIN_RESPONSE)]);
+
+        $this->client->options->option_chain('AAPL', date: '2023-01-10');
+
+        $this->assertArrayNotHasKey('model', $this->parseQuery($this->getLastRequestQuery()));
+    }
+
+    #[DataProvider('modelProvider')]
+    public function testQuotes_withModel_sendsModelValue(string|Model $model, string $expected): void
+    {
+        $this->setMockResponsesWithHistory([new Response(203, [], self::MODEL_PUT_QUOTE_RESPONSE)]);
+
+        $this->client->options->quotes('AAPL230120P00150000', date: '2023-01-10', model: $model);
+
+        $this->assertEquals('v1/options/quotes/AAPL230120P00150000/', $this->getLastRequestPath());
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertSame($expected, $query['model']);
+        $this->assertSame('2023-01-10', $query['date']);
+    }
+
+    public function testQuotes_withModelAndFromTo_sendsAllThree(): void
+    {
+        $this->setMockResponsesWithHistory([new Response(203, [], self::MODEL_PUT_QUOTE_RESPONSE)]);
+
+        $this->client->options->quotes('AAPL230120P00150000', from: '2023-01-09', to: '2023-01-10', model: Model::BAW);
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertSame('baw', $query['model']);
+        $this->assertSame('2023-01-09', $query['from']);
+        $this->assertSame('2023-01-10', $query['to']);
+    }
+
+    public function testQuotes_withoutModel_omitsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([new Response(203, [], self::MODEL_PUT_QUOTE_RESPONSE)]);
+
+        $this->client->options->quotes('AAPL230120P00150000', date: '2023-01-10');
+
+        $this->assertArrayNotHasKey('model', $this->parseQuery($this->getLastRequestQuery()));
+    }
+
+    public function testQuotes_duplicateSymbolsWithModel_sendsModelOnTheSingleRequest(): void
+    {
+        $this->setMockResponsesWithHistory([new Response(203, [], self::MODEL_PUT_QUOTE_RESPONSE)]);
+
+        $this->client->options->quotes(['AAPL230120P00150000', 'AAPL230120P00150000'], date: '2023-01-10', model: Model::CRR);
+
+        $this->assertCount(1, $this->history);
+        $this->assertSame('crr', $this->parseQuery($this->getLastRequestQuery())['model']);
+    }
+
+    public function testQuotes_multipleSymbolsWithModel_sendsModelOnEveryRequest(): void
+    {
         $this->setMockResponsesWithHistory([
-            new Response(200, [], $mockResponse),
-            new Response(200, [], $mockResponse),
+            new Response(203, [], self::MODEL_PUT_QUOTE_RESPONSE),
+            new Response(203, [], self::MODEL_CALL_QUOTE_RESPONSE),
         ]);
 
-        $this->client->options->quotes(
-            ['AAPL240119C00150000', 'AAPL240119P00150000'],
-            date: '2024-01-15',
-            model: 'bsm'
-        );
+        $this->client->options->quotes(['AAPL230120P00150000', 'AAPL230120C00150000'], date: '2023-01-10', model: Model::CRR);
 
         $this->assertCount(2, $this->history);
-
-        foreach ($this->history as $call) {
-            $query = $this->parseQuery($call['request']->getUri()->getQuery());
-            $this->assertArrayHasKey('model', $query);
-            $this->assertEquals('bsm', $query['model']);
+        foreach ($this->history as $entry) {
+            parse_str($entry['request']->getUri()->getQuery(), $query);
+            $this->assertSame('crr', $query['model']);
+            $this->assertSame('2023-01-10', $query['date']);
         }
     }
 
-    /**
-     * Test quotes URL for multiple option symbols (CSV format) forwards
-     * model to every request.
-     */
-    public function testQuotes_multipleSymbols_csvFormat_withModel_forwardsParameterToEveryRequest(): void
+    public function testQuotes_multipleSymbolsCsvWithModel_sendsModelOnEveryRequest(): void
     {
-        $mockResponse = "symbol,model\nAAPL240119C00150000,bsm\n";
-
         $this->setMockResponsesWithHistory([
-            new Response(200, [], $mockResponse),
-            new Response(200, [], $mockResponse),
+            new Response(200, [], self::MODEL_PUT_QUOTE_CSV_RESPONSE),
+            new Response(200, [], self::MODEL_PUT_QUOTE_CSV_RESPONSE),
         ]);
 
         $this->client->options->quotes(
-            ['AAPL240119C00150000', 'AAPL240119P00150000'],
-            date: '2024-01-15',
+            ['AAPL230120P00150000', 'AAPL230120C00150000'],
+            date: '2023-01-10',
             parameters: new Parameters(format: Format::CSV),
-            model: 'bsm'
+            model: 'crr'
         );
 
         $this->assertCount(2, $this->history);
-
-        foreach ($this->history as $call) {
-            $query = $this->parseQuery($call['request']->getUri()->getQuery());
-            $this->assertArrayHasKey('model', $query);
-            $this->assertEquals('bsm', $query['model']);
+        foreach ($this->history as $entry) {
+            parse_str($entry['request']->getUri()->getQuery(), $query);
+            $this->assertSame('crr', $query['model']);
+            $this->assertSame('csv', $query['format']);
         }
     }
 

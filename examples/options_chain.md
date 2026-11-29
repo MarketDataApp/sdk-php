@@ -194,27 +194,32 @@ foreach ($chain->getAllQuotes() as $option) {
 
 ## Choose a Pricing Model
 
-Use `model` on `option_chain()` or `quotes()` to choose how `iv` and the Greeks are priced on a
-historical request (`date`, or `from`/`to` on `quotes()`):
+Use `model` on `option_chain()` or `quotes()` to choose the pricing model of `iv` and the Greeks on a
+historical request (`date`, or `from` and `to` on `quotes()`). The parameter is for paid plans only.
 
 ```php
-// bsm (Black-Scholes-Merton) prices every contract
-$bsm = $client->options->option_chain(symbol: 'AAPL', date: '2024-01-15', model: 'bsm');
-
-// bjs (Bjerksund-Stensland 2002), crr (Cox-Ross-Rubinstein binomial tree) and
-// baw (Barone-Adesi-Whaley) price the American contracts; European contracts
-// keep bsm regardless of the value chosen
-$crr = $client->options->quotes('AAPL250117C00200000', date: '2024-01-15', model: 'crr');
-
-// The Model enum works the same way as the string value
 use MarketDataApp\Enums\Model;
 
-$baw = $client->options->option_chain(symbol: 'AAPL', date: '2024-01-15', model: Model::BAW);
+// Black-Scholes-Merton for every contract
+$bsm = $client->options->option_chain(symbol: 'AAPL', date: '2024-01-12', model: Model::BSM);
+
+// Cox-Ross-Rubinstein for American-style contracts; the string value works the same way
+$crr = $client->options->quotes('AAPL240119C00150000', date: '2024-01-12', model: 'crr');
 ```
 
-**Note:** `model` requires `date` (or `from`/`to` on `quotes()`); without it the request is rejected
-with a 400. If omitted, American contracts use `bjs` and European contracts use `bsm`, with broker
-conventions described in the API documentation.
+| Model | American-style contracts | European-style contracts |
+|-------|--------------------------|--------------------------|
+| `Model::BSM` (`bsm`) | Black-Scholes-Merton | Black-Scholes-Merton |
+| `Model::BJS` (`bjs`) | Bjerksund-Stensland | Black-Scholes-Merton |
+| `Model::CRR` (`crr`) | Cox-Ross-Rubinstein (a binomial tree) | Black-Scholes-Merton |
+| `Model::BAW` (`baw`) | Barone-Adesi-Whaley | Black-Scholes-Merton |
+| `Model::DEFAULT` (`default`), or no `model` | Bjerksund-Stensland | Black-Scholes-Merton |
+
+The API rejects a request with `model` in these cases, and the SDK throws `BadStatusCodeError`:
+
+- 402 on a free or trial plan, or without a token (also for the demo symbol AAPL).
+- 400 on a current request (no `date`, or no `from` and `to`).
+- 400 for an unknown model name.
 
 ## OptionQuote Properties
 

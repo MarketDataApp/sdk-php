@@ -357,21 +357,17 @@ class Options
      * @param Parameters|null   $parameters             Universal parameters for all methods (such as format).
      *
      * @param string|Model|null $model                  The pricing model of iv and the greeks on a historical
-     *                                                  request (the date parameter). `bsm` (Black-Scholes-Merton)
-     *                                                  prices every contract. `bjs` (Bjerksund-Stensland 2002),
-     *                                                  `crr` (Cox-Ross-Rubinstein binomial tree) and `baw`
-     *                                                  (Barone-Adesi-Whaley) price the American contracts, and the
-     *                                                  European contracts keep `bsm`. If omitted, American contracts
-     *                                                  use `bjs` and European contracts use `bsm`, with broker
-     *                                                  conventions: a contract without a bid is priced from half its
-     *                                                  ask, a contract priced at or below the model's lowest price
-     *                                                  gets the greeks of an option without time value, a contract
-     *                                                  on its expiration day gets its greeks at expiration, and
-     *                                                  delta stays between -1 and 1. A named model returns its own
-     *                                                  output instead: those contracts get null values, and delta is
-     *                                                  the model's own. Without the date parameter, the request is
-     *                                                  rejected with a 400. Accepts the string value (e.g. 'bsm')
-     *                                                  or the Model enum (e.g. Model::BSM).
+     *                                                  request (date). Paid plans only. Without model,
+     *                                                  American-style contracts use Bjerksund-Stensland and
+     *                                                  European-style contracts use Black-Scholes-Merton. `bsm`:
+     *                                                  Black-Scholes-Merton for every contract. `bjs`, `crr` and
+     *                                                  `baw`: Bjerksund-Stensland, Cox-Ross-Rubinstein (a binomial
+     *                                                  tree) or Barone-Adesi-Whaley for American-style contracts,
+     *                                                  and Black-Scholes-Merton for European-style contracts.
+     *                                                  `default`: the default models, the same as no model. The API
+     *                                                  answers 402 on a free or trial plan or without a token, 400
+     *                                                  on a current chain (no date) and 400 for an unknown name.
+     *                                                  Accepts a Model case (e.g. Model::BSM) or its string value.
      *
      * @return OptionChains
      *
@@ -524,19 +520,16 @@ class Options
      * @param Parameters|null $parameters     Universal parameters for all methods (such as format).
      *
      * @param string|Model|null $model        The pricing model of iv and the greeks on a historical request (date,
-     *                                        from or to). `bsm` (Black-Scholes-Merton) prices every contract. `bjs`
-     *                                        (Bjerksund-Stensland 2002), `crr` (Cox-Ross-Rubinstein binomial tree)
-     *                                        and `baw` (Barone-Adesi-Whaley) price the American contracts, and the
-     *                                        European contracts keep `bsm`. If omitted, American contracts use
-     *                                        `bjs` and European contracts use `bsm`, with broker conventions: a
-     *                                        contract without a bid is priced from half its ask, a contract priced
-     *                                        at or below the model's lowest price gets the greeks of an option
-     *                                        without time value, a contract on its expiration day gets its greeks
-     *                                        at expiration, and delta stays between -1 and 1. A named model
-     *                                        returns its own output instead: those contracts get null values, and
-     *                                        delta is the model's own. Without date, from or to, the request is
-     *                                        rejected with a 400. Accepts the string value (e.g. 'bsm') or the
-     *                                        Model enum (e.g. Model::BSM).
+     *                                        or from and to). Paid plans only. Without model, American-style
+     *                                        contracts use Bjerksund-Stensland and European-style contracts use
+     *                                        Black-Scholes-Merton. `bsm`: Black-Scholes-Merton for every contract.
+     *                                        `bjs`, `crr` and `baw`: Bjerksund-Stensland, Cox-Ross-Rubinstein (a
+     *                                        binomial tree) or Barone-Adesi-Whaley for American-style contracts,
+     *                                        and Black-Scholes-Merton for European-style contracts. `default`: the
+     *                                        default models, the same as no model. The API answers 402 on a free
+     *                                        or trial plan or without a token, 400 on a current quote (no date,
+     *                                        from or to) and 400 for an unknown name. Accepts a Model case (e.g.
+     *                                        Model::BSM) or its string value.
      *
      * @return Quotes
      *
@@ -553,8 +546,6 @@ class Options
         // Validate date range
         $this->validateDateRange($from, $to);
 
-        // Normalize to the string value so it flows through compact() and the
-        // parallel-request plumbing as a plain string.
         $model = $model instanceof Model ? $model->value : $model;
 
         // Handle single symbol (string) - existing behavior
