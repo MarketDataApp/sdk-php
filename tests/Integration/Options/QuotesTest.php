@@ -8,6 +8,8 @@ use MarketDataApp\Endpoints\Responses\Options\OptionQuote;
 use MarketDataApp\Endpoints\Responses\Options\Quotes;
 use MarketDataApp\Enums\DateFormat;
 use MarketDataApp\Enums\Format;
+use MarketDataApp\Enums\Model;
+use MarketDataApp\Exceptions\BadStatusCodeError;
 
 /**
  * Integration tests for the Options Quotes endpoint.
@@ -358,5 +360,66 @@ class QuotesTest extends OptionsTestCase
 
         // Should have error for the invalid symbol
         $this->assertArrayHasKey($invalidSymbol, $response->errors);
+    }
+
+    // ========================================================================
+    // MODEL PARAMETER
+    // AAPL230120P00150000 on 2023-01-10 is a deep in-the-money American put
+    // (AAPL closed near $130), so its early-exercise premium makes each named
+    // model price it differently. The API applies bjs to American contracts
+    // when model is omitted, and `default` is the same as no model.
+    // ========================================================================
+
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testQuotes_withEachModel_pricesWithThatModel(): void
+    {
+        $pricing = fn(?Model $model): array => $this->pricing(
+            $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: $model)
+        );
+
+        $unfiltered = $pricing(null);
+        $bsm = $pricing(Model::BSM);
+        $crr = $pricing(Model::CRR);
+        $baw = $pricing(Model::BAW);
+
+        $this->assertNotEquals($unfiltered, $bsm, 'bsm must differ from the default pricing');
+        $this->assertNotEquals($unfiltered, $crr, 'crr must differ from the default pricing');
+        $this->assertNotEquals($unfiltered, $baw, 'baw must differ from the default pricing');
+        $this->assertNotEquals($bsm, $crr, 'bsm and crr must differ');
+        $this->assertNotEquals($bsm, $baw, 'bsm and baw must differ');
+        $this->assertNotEquals($crr, $baw, 'crr and baw must differ');
+        $this->assertEquals($unfiltered, $pricing(Model::BJS), 'bjs is the default model of American contracts');
+        $this->assertEquals($unfiltered, $pricing(Model::DEFAULT), 'default is the same as no model');
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testQuotes_withModelOnCurrentQuote_throws400(): void
+    {
+        $this->expectException(BadStatusCodeError::class);
+        $this->expectExceptionCode(400);
+        $this->expectExceptionMessage("The 'model' parameter applies only to historical requests");
+
+        $this->client->options->quotes(option_symbols: 'AAPL281215C00400000', model: Model::BJS);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testQuotes_withUnknownModel_throws400(): void
+    {
+        $this->expectException(BadStatusCodeError::class);
+        $this->expectExceptionCode(400);
+        $this->expectExceptionMessage('Invalid model');
+
+        $this->client->options->quotes(option_symbols: 'AAPL230120P00150000', date: '2023-01-10', model: 'unknown');
+    }
+
+    /**
+     * @return array{0: float|null, 1: float|null} The implied volatility and delta of the only quote.
+     */
+    private function pricing(Quotes $response): array
+    {
+        $this->assertSame('ok', $response->status);
+        $this->assertCount(1, $response->quotes);
+
+        return [$response->quotes[0]->implied_volatility, $response->quotes[0]->delta];
     }
 }

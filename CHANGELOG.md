@@ -8,6 +8,9 @@
 - Add `ForbiddenException` for 403 responses, exposing `X-API-Authorized-IP` through
   `$authorizedIp` and `getAuthorizedIp()` and including it in the error message.
 - `Options::option_chain()`: the `dte` parameter now accepts string forms (comma-separated list, closed range, comparison operators) in addition to single integer values (API release 2.0.0). An `int` works exactly as before.
+- `Options::option_chain()` and `Options::quotes()` take a `model` parameter: the pricing model of `iv` and the
+  greeks on a historical request (API release 3.0.0, paid plans only). It accepts a `Model` case or its string
+  value. The new `Model` enum has the cases `BSM`, `BJS`, `CRR`, `BAW` and `DEFAULT`.
 
 ### Fixed
 
