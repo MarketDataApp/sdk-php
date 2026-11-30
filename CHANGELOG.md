@@ -2,12 +2,25 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `from` together with `countback` now throws `InvalidArgumentException` on `Stocks::candles()`,
+  `MutualFunds::candles()`, `Stocks::earnings()` and `Markets::status()`, before any request. The API ignores
+  `countback` when `from` is given on these endpoints and returns every row from `from` to today, so the call
+  never returned the number of rows that the caller asked for. For example, `candles('AAPL', '2024-01-02',
+  countback: 3)` returned 730 candles. Use `countback` alone or with `to`. `Stocks::news()` keeps `from` with
+  `countback`: there the API applies `countback`. (#125)
+
 ### Fixed
 
 - `$client->stocks->earnings('AAPL', countback: 4)` now returns the four latest reports up to today. Without
   `to`, `from` or `date`, the SDK now sends `to` as today's date in US/Eastern. Before, it sent `countback`
   alone, and the API counted back from the end of its default window (today to three years ahead), so the call
   returned only upcoming reports. A `to`, `from` or `date` that the caller gives is sent unchanged. (#123)
+- `Stocks::candles()` and `MutualFunds::candles()` now accept `countback` without `from`:
+  `candles('AAPL', countback: 10)` returns the 10 latest candles, and `candles('AAPL', to: '2024-01-31',
+  countback: 10)` returns the 10 candles before 2024-01-31. Before, `$from` was required, so these calls threw
+  `ArgumentCountError`. `$from` is now optional, and a call needs `from` or `countback`. (#125)
 
 ## v1.2.0 (2026-11-30)
 

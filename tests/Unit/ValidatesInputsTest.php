@@ -321,6 +321,47 @@ class ValidatesInputsTest extends TestCase
     }
 
     /**
+     * Test validateFromWithoutCountback with from and countback (should fail - the API ignores countback).
+     */
+    public function testValidateFromWithoutCountback_fromAndCountback_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot use both `from` and `countback`');
+        $this->invokeMethod('validateFromWithoutCountback', ['2024-01-01', 10]);
+    }
+
+    /**
+     * Test validateFromWithoutCountback with from alone, countback alone, or neither (should work).
+     */
+    public function testValidateFromWithoutCountback_oneOrNeither_noException(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->invokeMethod('validateFromWithoutCountback', ['2024-01-01', null]);
+        $this->invokeMethod('validateFromWithoutCountback', [null, 10]);
+        $this->invokeMethod('validateFromWithoutCountback', [null, null]);
+    }
+
+    /**
+     * Test validateFromOrCountback with neither from nor countback (should fail).
+     */
+    public function testValidateFromOrCountback_neither_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`from` or `countback` is required.');
+        $this->invokeMethod('validateFromOrCountback', [null, null]);
+    }
+
+    /**
+     * Test validateFromOrCountback with from or countback (should work).
+     */
+    public function testValidateFromOrCountback_either_noException(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->invokeMethod('validateFromOrCountback', ['2024-01-01', null]);
+        $this->invokeMethod('validateFromOrCountback', [null, 10]);
+    }
+
+    /**
      * Test validatePositiveInteger with valid value.
      */
     public function testValidatePositiveInteger_valid_noException(): void

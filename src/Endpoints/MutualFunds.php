@@ -49,13 +49,16 @@ class MutualFunds
      * // Get weekly candles
      * $candles = $client->mutual_funds->candles('VFINX', '2023-01-01', '2023-12-31', 'W');
      *
+     * // Get the 10 daily candles before 2024-01-31
+     * $candles = $client->mutual_funds->candles('VFINX', to: '2024-01-31', countback: 10);
+     *
      * @param string          $symbol     The mutual fund's ticker symbol.
      *
-     * @param string          $from       The leftmost candle on a chart (inclusive). If you use countback, to is not
-     *                                    required. Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
+     * @param string|null     $from       The leftmost candle on a chart (inclusive). Give `from` or `countback`, not
+     *                                    both. Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
      *
-     * @param string|null     $to         The rightmost candle on a chart (inclusive). Accepted timestamp inputs: ISO
-     *                                    8601, unix, spreadsheet.
+     * @param string|null     $to         The rightmost candle on a chart (inclusive). With countback, the candles end
+     *                                    before `to`. Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
      *
      * @param string          $resolution The duration of each candle.
      *                                    - Minutely Resolutions: (minutely, 1, 3, 5, 15, 30, 45, ...)
@@ -65,8 +68,8 @@ class MutualFunds
      *                                    - Monthly Resolutions: (monthly, M, 1M, 2M, ...)
      *                                    - Yearly Resolutions:(yearly, Y, 1Y, 2Y, ...)
      *
-     * @param int|null        $countback  Will fetch a number of candles before (to the left of) to. If you use from,
-     *                                    countback is not required.
+     * @param int|null        $countback  The number of candles to fetch before (to the left of) `to`, or the latest
+     *                                    candles without `to`. Give `from` or `countback`, not both.
      *
      * @param Parameters|null $parameters Universal parameters for all methods (such as format).
      *
@@ -75,7 +78,7 @@ class MutualFunds
      */
     public function candles(
         string $symbol,
-        string $from,
+        ?string $from = null,
         ?string $to = null,
         string $resolution = 'D',
         ?int $countback = null,
@@ -86,6 +89,8 @@ class MutualFunds
         $symbol = trim($symbol);
         $this->validateResolution($resolution);
         $this->validateDateRange($from, $to, $countback);
+        $this->validateFromWithoutCountback($from, $countback);
+        $this->validateFromOrCountback($from, $countback);
 
         return new Candles($this->execute("candles/{$resolution}/{$symbol}/",
             compact('from', 'to', 'countback'), $parameters

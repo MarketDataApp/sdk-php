@@ -627,11 +627,13 @@ class UrlConstructionTest extends TestCase
             ]))
         ]);
 
-        $this->client->stocks->candles('AAPL', '2024-01-01', countback: 10, resolution: 'D');
+        $this->client->stocks->candles('AAPL', to: '2024-01-31', countback: 10, resolution: 'D');
 
         $query = $this->parseQuery($this->getLastRequestQuery());
         $this->assertArrayHasKey('countback', $query);
         $this->assertEquals('10', $query['countback']);
+        $this->assertEquals('2024-01-31', $query['to']);
+        $this->assertArrayNotHasKey('from', $query);
     }
 
     /**

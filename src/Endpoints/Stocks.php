@@ -215,7 +215,7 @@ class Stocks
      * 4. countback is not specified (we can't split countback requests)
      *
      * @param string      $resolution The candle resolution.
-     * @param string      $from       The start date.
+     * @param string|null $from       The start date.
      * @param string|null $to         The end date.
      * @param int|null    $countback  The countback value.
      *
@@ -223,7 +223,7 @@ class Stocks
      */
     protected function needsAutomaticSplitting(
         string $resolution,
-        string $from,
+        ?string $from,
         ?string $to,
         ?int $countback
     ): bool {
@@ -232,8 +232,8 @@ class Stocks
             return false;
         }
 
-        // Need a 'to' date to calculate range
-        if ($to === null) {
+        // Need 'from' and 'to' to calculate range
+        if ($from === null || $to === null) {
             return false;
         }
 
@@ -408,13 +408,19 @@ class Stocks
      * // Get 5-minute candles with extended hours
      * $candles = $client->stocks->candles('AAPL', '2024-01-15', '2024-01-15', '5', extended: true);
      *
+     * // Get the 10 latest daily candles
+     * $candles = $client->stocks->candles('AAPL', countback: 10);
+     *
+     * // Get the 10 daily candles before 2024-01-31
+     * $candles = $client->stocks->candles('AAPL', to: '2024-01-31', countback: 10);
+     *
      * @param string          $symbol        The company's ticker symbol.
      *
-     * @param string          $from          The leftmost candle on a chart (inclusive). If you use countback, to is
-     *                                       not required. Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
+     * @param string|null     $from          The leftmost candle on a chart (inclusive). Give `from` or `countback`,
+     *                                       not both. Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
      *
-     * @param string|null     $to            The rightmost candle on a chart (inclusive). Accepted timestamp inputs:
-     *                                       ISO 8601, unix, spreadsheet.
+     * @param string|null     $to            The rightmost candle on a chart (inclusive). With countback, the candles
+     *                                       end before `to`. Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
      *
      * @param string          $resolution    The duration of each candle.
      *                                       - Minutely Resolutions: (minutely, 1, 3, 5, 15, 30, 45, ...)
@@ -424,8 +430,8 @@ class Stocks
      *                                       - Monthly Resolutions: (monthly, M, 1M, 2M, ...)
      *                                       - Yearly Resolutions:(yearly, Y, 1Y, 2Y, ...)
      *
-     * @param int|null        $countback     Will fetch a number of candles before (to the left of) to. If you use
-     *                                       from, countback is not required.
+     * @param int|null        $countback     The number of candles to fetch before (to the left of) `to`, or the
+     *                                       latest candles without `to`. Give `from` or `countback`, not both.
      *
      * @param bool            $extended      Include extended hours trading sessions when returning intraday
      *                                       candles. Daily resolutions never return extended hours candles. The
@@ -442,7 +448,7 @@ class Stocks
      */
     public function candles(
         string $symbol,
-        string $from,
+        ?string $from = null,
         ?string $to = null,
         string $resolution = 'D',
         ?int $countback = null,
@@ -455,6 +461,8 @@ class Stocks
         $symbol = trim($symbol);
         $this->validateResolution($resolution);
         $this->validateDateRange($from, $to, $countback);
+        $this->validateFromWithoutCountback($from, $countback);
+        $this->validateFromOrCountback($from, $countback);
 
         // Check if automatic splitting is needed for large intraday date ranges
         if ($this->needsAutomaticSplitting($resolution, $from, $to, $countback)) {
@@ -963,7 +971,7 @@ class Stocks
      *
      * @param int|null        $countback  The number of earnings reports to fetch, ending at `to`. Optional. Without
      *                                    `to`, `from` or `date`, the SDK sends today's date in US/Eastern as `to`,
-     *                                    so the call returns the latest reports up to today.
+     *                                    so the call returns the latest reports up to today. Not with `from`.
      *
      * @param string|null     $date       Retrieve a specific earnings report by date. Optional.
      *
@@ -987,6 +995,7 @@ class Stocks
 
         // Validate date range and countback if provided
         $this->validateDateRange($from, $to, $countback);
+        $this->validateFromWithoutCountback($from, $countback);
 
         // Without to, from or date, API v1 serves today to today + 3 years, and countback keeps the last rows
         // of that window.

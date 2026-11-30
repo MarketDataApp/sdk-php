@@ -194,11 +194,13 @@ class UrlConstructionTest extends TestCase
             ]))
         ]);
 
-        $this->client->mutual_funds->candles('VFIAX', '2024-01-01', countback: 10);
+        $this->client->mutual_funds->candles('VFIAX', to: '2024-01-31', countback: 10);
 
         $query = $this->parseQuery($this->getLastRequestQuery());
         $this->assertArrayHasKey('countback', $query);
         $this->assertEquals('10', $query['countback']);
+        $this->assertEquals('2024-01-31', $query['to']);
+        $this->assertArrayNotHasKey('from', $query);
     }
 
     /**

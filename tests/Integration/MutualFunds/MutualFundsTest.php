@@ -147,4 +147,22 @@ class MutualFundsTest extends TestCase
         $csv = $response->getCsv();
         $this->assertNotEmpty($csv);
     }
+
+    /**
+     * Countback with to and no from returns the candles before to (#125).
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testCandles_toAndCountback_returnsTheCandlesBeforeTo(): void
+    {
+        $response = $this->client->mutual_funds->candles('VFINX', to: '2024-01-31', countback: 3);
+
+        $this->assertSame('ok', $response->status);
+        $this->assertSame(
+            ['2024-01-26', '2024-01-29', '2024-01-30'],
+            array_map(
+                fn ($candle) => $candle->timestamp->copy()->setTimezone('America/New_York')->toDateString(),
+                $response->candles
+            )
+        );
+    }
 }

@@ -167,7 +167,43 @@ trait ValidatesInputs
             }
         }
     }
-    
+
+    /**
+     * Reject `from` together with `countback`.
+     *
+     * On candles, fund candles, earnings and market status the API ignores `countback` when `from` is given and
+     * returns every row from `from` to today (#125).
+     *
+     * @param string|null $from The start date
+     * @param int|null $countback The countback value
+     * @return void
+     * @throws \InvalidArgumentException If both are given
+     */
+    protected function validateFromWithoutCountback(?string $from, ?int $countback): void
+    {
+        if ($from !== null && $countback !== null) {
+            throw new \InvalidArgumentException(
+                "Cannot use both `from` and `countback`: the API ignores `countback` when `from` is given. " .
+                "Use `countback` alone, `to`+`countback`, or `from` with an optional `to`."
+            );
+        }
+    }
+
+    /**
+     * Require `from` or `countback`.
+     *
+     * @param string|null $from The start date
+     * @param int|null $countback The countback value
+     * @return void
+     * @throws \InvalidArgumentException If neither is given
+     */
+    protected function validateFromOrCountback(?string $from, ?int $countback): void
+    {
+        if ($from === null && $countback === null) {
+            throw new \InvalidArgumentException('`from` or `countback` is required.');
+        }
+    }
+
     /**
      * Validate that an integer is positive if provided.
      *
