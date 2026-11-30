@@ -99,4 +99,23 @@ class EarningsTest extends StocksTestCase
         $csv = $response->getCsv();
         $this->assertNotEmpty($csv);
     }
+
+    /**
+     * A bare countback returns the latest reports up to today, not upcoming ones (#123).
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testEarnings_bareCountback_returnsLatestReportsUpToToday(): void
+    {
+        $response = $this->client->stocks->earnings(symbol: 'AAPL', countback: 4);
+
+        $this->assertSame('ok', $response->status);
+        $this->assertCount(4, $response->earnings);
+        $endOfToday = Carbon::now('America/New_York')->endOfDay();
+        foreach ($response->earnings as $earning) {
+            $this->assertTrue(
+                $earning->report_date->lessThanOrEqualTo($endOfToday),
+                "Report date {$earning->report_date->toIso8601String()} is after today"
+            );
+        }
+    }
 }
