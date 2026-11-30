@@ -951,6 +951,9 @@ class Stocks
      * // Get historical earnings for a date range
      * $earnings = $client->stocks->earnings('AAPL', from: '2023-01-01', to: '2023-12-31');
      *
+     * // Get the four latest reports up to today
+     * $earnings = $client->stocks->earnings('AAPL', countback: 4);
+     *
      * @param string          $symbol     The company's ticker symbol.
      *
      * @param string|null     $from       The earliest earnings report to include in the output. Optional - if omitted
@@ -958,7 +961,9 @@ class Stocks
      *
      * @param string|null     $to         The latest earnings report to include in the output. Optional.
      *
-     * @param int|null        $countback  Countback will fetch a specific number of earnings reports before to. Optional.
+     * @param int|null        $countback  The number of earnings reports to fetch, ending at `to`. Optional. Without
+     *                                    `to`, `from` or `date`, the SDK sends today's date in US/Eastern as `to`,
+     *                                    so the call returns the latest reports up to today.
      *
      * @param string|null     $date       Retrieve a specific earnings report by date. Optional.
      *
@@ -982,6 +987,12 @@ class Stocks
 
         // Validate date range and countback if provided
         $this->validateDateRange($from, $to, $countback);
+
+        // Without to, from or date, API v1 serves today to today + 3 years, and countback keeps the last rows
+        // of that window.
+        if ($countback !== null && $to === null && $from === null && $date === null) {
+            $to = Carbon::now('America/New_York')->toDateString();
+        }
 
         return new Earnings($this->execute("earnings/{$symbol}/",
             compact('from', 'to', 'countback', 'date'), $parameters));

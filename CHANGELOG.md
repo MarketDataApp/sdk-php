@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `$client->stocks->earnings('AAPL', countback: 4)` now returns the four latest reports up to today. Without
+  `to`, `from` or `date`, the SDK now sends `to` as today's date in US/Eastern. Before, it sent `countback`
+  alone, and the API counted back from the end of its default window (today to three years ahead), so the call
+  returned only upcoming reports. A `to`, `from` or `date` that the caller gives is sent unchanged. (#123)
+
 ## v1.2.0 (2026-11-30)
 
 ### Added
