@@ -988,8 +988,8 @@ class Stocks
         // Validate date range and countback if provided
         $this->validateDateRange($from, $to, $countback);
 
-        // Without to, from or date, API v1 serves today to today + 3 years and countback keeps the last rows
-        // of that window, so a bare countback would return only upcoming reports (#123).
+        // Without to, from or date, API v1 serves today to today + 3 years, and countback keeps the last rows
+        // of that window.
         if ($countback !== null && $to === null && $from === null && $date === null) {
             $to = Carbon::now('America/New_York')->toDateString();
         }

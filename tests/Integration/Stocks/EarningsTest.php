@@ -106,16 +106,24 @@ class EarningsTest extends StocksTestCase
     #[\PHPUnit\Framework\Attributes\Group('ci')]
     public function testEarnings_bareCountback_returnsLatestReportsUpToToday(): void
     {
-        $response = $this->client->stocks->earnings(symbol: 'AAPL', countback: 4);
+        Carbon::setTestNow(Carbon::parse('2026-11-30T15:00:00Z'));
+        try {
+            $response = $this->client->stocks->earnings(symbol: 'AAPL', countback: 4);
+        } finally {
+            Carbon::setTestNow();
+        }
 
         $this->assertSame('ok', $response->status);
-        $this->assertCount(4, $response->earnings);
-        $endOfToday = Carbon::now('America/New_York')->endOfDay();
-        foreach ($response->earnings as $earning) {
-            $this->assertTrue(
-                $earning->report_date->lessThanOrEqualTo($endOfToday),
-                "Report date {$earning->report_date->toIso8601String()} is after today"
-            );
-        }
+        $this->assertSame(
+            [[2026, 1], [2026, 2], [2026, 3], [2026, 4]],
+            array_map(fn ($earning) => [$earning->fiscal_year, $earning->fiscal_quarter], $response->earnings)
+        );
+        $this->assertSame(
+            ['2026-01-29', '2026-04-30', '2026-07-30', '2026-11-02'],
+            array_map(
+                fn ($earning) => $earning->report_date->copy()->setTimezone('America/New_York')->toDateString(),
+                $response->earnings
+            )
+        );
     }
 }
