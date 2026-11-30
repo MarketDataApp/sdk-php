@@ -1,6 +1,6 @@
 <div align="center">
 
-# Market Data PHP SDK v1.1
+# Market Data PHP SDK v1.2
 ### Access Financial Data with Ease
 
 >This is the official PHP SDK for [Market Data](https://www.marketdata.app). It provides developers with a powerful, easy-to-use interface to obtain real-time and historical financial data. Ideal for building financial applications, trading bots, and investment strategies.
@@ -123,6 +123,11 @@ $option_chain = $client->options->option_chain(
     side: Side::CALL,
 );
 $quotes = $client->options->quotes('AAPL281215C00400000');
+$historical_quotes = $client->options->quotes(
+    option_symbols: 'AAPL230120P00150000',
+    date: '2023-01-10',
+    model: Model::CRR, // pricing model of iv and the greeks (paid plans)
+);
 
 // Utilities
 $status = $client->utilities->api_status();
