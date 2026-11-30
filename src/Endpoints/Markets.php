@@ -61,14 +61,13 @@ class Markets
      * @param string|null     $date       Consult whether the market was open or closed on the specified date. Accepted
      *                                    timestamp inputs: ISO 8601, unix, spreadsheet.
      *
-     * @param string|null     $from       The earliest date (inclusive). If you use countback, from is not required.
-     *                                    Accepted timestamp inputs: ISO 8601, unix, spreadsheet.
+     * @param string|null     $from       The earliest date (inclusive). Not with countback. Accepted timestamp inputs:
+     *                                    ISO 8601, unix, spreadsheet.
      *
      * @param string|null     $to         The last date (inclusive). Accepted timestamp inputs: ISO 8601, unix,
      *                                    spreadsheet.
      *
-     * @param int|null        $countback  Countback will fetch a number of dates before to If you use from, countback
-     *                                    is not required.
+     * @param int|null        $countback  Countback will fetch a number of dates before to. Not with from.
      *
      * @param Parameters|null $parameters Universal parameters for all methods (such as format).
      *
@@ -86,6 +85,7 @@ class Markets
         // Validate inputs
         $this->validateCountryCode($country);
         $this->validateDateRange($from, $to, $countback);
+        $this->validateFromWithoutCountback($from, $countback);
 
         return new Statuses($this->execute("status/",
             compact('country', 'date', 'from', 'to', 'countback'), $parameters));

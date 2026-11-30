@@ -129,21 +129,6 @@ class EarningsCountbackTest extends StocksTestCase
     }
 
     /**
-     * A countback with `from` sends no `to`.
-     */
-    public function testEarnings_countbackWithFrom_sendsNoTo(): void
-    {
-        Carbon::setTestNow(Carbon::parse('2026-11-30T15:00:00Z'));
-
-        $this->client->stocks->earnings('AAPL', from: '2024-01-01', countback: 4);
-
-        $query = $this->sentQuery();
-        $this->assertSame('2024-01-01', $query['from']);
-        $this->assertSame('4', $query['countback']);
-        $this->assertArrayNotHasKey('to', $query);
-    }
-
-    /**
      * A countback with `date` sends no `to`.
      */
     public function testEarnings_countbackWithDate_sendsNoTo(): void

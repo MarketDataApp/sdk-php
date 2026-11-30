@@ -833,10 +833,10 @@ class CandlesConcurrentTest extends StocksTestCase
             new Response(200, [], json_encode($response)),
         ]);
 
-        // Even with 2-year range, countback should prevent splitting
+        // Countback should prevent splitting
         $result = $this->client->stocks->candles(
             symbol: 'AAPL',
-            from: '2022-01-01',
+            to: '2024-01-01',
             resolution: '5',
             countback: 100
         );
