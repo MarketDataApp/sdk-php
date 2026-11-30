@@ -172,7 +172,7 @@ trait ValidatesInputs
      * Reject `from` together with `countback`.
      *
      * On candles, fund candles, earnings and market status the API ignores `countback` when `from` is given and
-     * returns every row from `from` to today (#125).
+     * returns every row from `from` to today.
      *
      * @param string|null $from The start date
      * @param int|null $countback The countback value
