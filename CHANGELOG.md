@@ -2,15 +2,20 @@
 
 ## [Unreleased]
 
+## v1.2.0 (2026-11-29)
+
 ### Added
 
-- Surface `X-API-Detected-IP` on `$client->detected_ip` after successful responses.
-- Add `ForbiddenException` for 403 responses, exposing `X-API-Authorized-IP` through
-  `$authorizedIp` and `getAuthorizedIp()` and including it in the error message.
-- `Options::option_chain()`: the `dte` parameter now accepts string forms (comma-separated list, closed range, comparison operators) in addition to single integer values (API release 2.0.0). An `int` works exactly as before.
 - `Options::option_chain()` and `Options::quotes()` take a `model` parameter: the pricing model of `iv` and the
   greeks on a historical request (API release 3.0.0, paid plans only). It accepts a `Model` case or its string
   value. The new `Model` enum has the cases `BSM`, `BJS`, `CRR`, `BAW` and `DEFAULT`.
+- `Options::option_chain()`: the `dte` parameter now accepts string forms (comma-separated list, closed range,
+  comparison operators) in addition to single integer values (API release 2.0.0). An `int` works exactly as before.
+- Surface `X-API-Detected-IP` on `$client->detected_ip` after successful responses.
+- Add `ForbiddenException` for 403 responses, exposing `X-API-Authorized-IP` through
+  `$authorizedIp` and `getAuthorizedIp()` and including it in the error message. It extends
+  `BadStatusCodeError`, so code that catches `BadStatusCodeError` still catches a 403.
+- Guzzle 8 support: the SDK now requires `guzzlehttp/guzzle` `^7.8 || ^8.0`. Guzzle 7 installations keep working.
 
 ### Fixed
 
@@ -19,6 +24,8 @@
 - A request no longer waits forever when the API does not answer. The default HTTP client gives up after
   99 seconds, or after 2 seconds when it cannot open a connection. A timeout is retried like any other
   network failure and then thrown as `RequestError`. A client passed to `setGuzzle()` keeps its own timeouts.
+- During retries, an empty or stale API status cache (older than five minutes) now starts a background refresh,
+  so later retries see the current service status. Before, a cache that only retries read could stay stale.
 - `$client->stocks->earnings()` no longer throws `TypeError` when the API sends `reportTime: null` (an upcoming
   report whose source gives only the day) or a null fiscal year or quarter. `Earning::$report_time`,
   `$fiscal_year` and `$fiscal_quarter` are now nullable.
