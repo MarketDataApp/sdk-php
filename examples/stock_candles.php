@@ -77,3 +77,19 @@ foreach ($extended->candles as $c) {
     printf("  %s | O: %.2f | H: %.2f | L: %.2f | C: %.2f\n",
         $c->timestamp->format('H:i'), $c->open, $c->high, $c->low, $c->close);
 }
+echo "\n";
+
+// Session parameters: pre-market only, excluding the regular session
+echo "Pre-Market Session Only (Jan 3, 2024):\n";
+$premarket = $client->stocks->candles(
+    symbol: 'AAPL',
+    from: '2024-01-03 04:00',
+    to: '2024-01-03 09:29',
+    resolution: '15',
+    premarket: true,
+    regular: false
+);
+foreach ($premarket->candles as $c) {
+    printf("  %s | O: %.2f | H: %.2f | L: %.2f | C: %.2f\n",
+        $c->timestamp->format('H:i'), $c->open, $c->high, $c->low, $c->close);
+}

@@ -248,4 +248,197 @@ class CandlesTest extends StocksTestCase
             )
         );
     }
+
+    /**
+     * premarket=true returns candles from the pre-market session (04:00-09:30 ET), which the
+     * unfiltered (default) request for the same window cannot, since the default only includes
+     * the regular session.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testCandles_premarketTrue_includesPreMarketSession(): void
+    {
+        $unfiltered = $this->client->stocks->candles(
+            'AAPL',
+            from: '2024-01-02T04:00:00-05:00',
+            to: '2024-01-02T09:29:00-05:00',
+            resolution: '1'
+        );
+        $this->assertEmpty($unfiltered->candles);
+
+        $response = $this->client->stocks->candles(
+            'AAPL',
+            from: '2024-01-02T04:00:00-05:00',
+            to: '2024-01-02T09:29:00-05:00',
+            resolution: '1',
+            premarket: true
+        );
+
+        $this->assertSame('ok', $response->status);
+        $this->assertNotEmpty($response->candles);
+        foreach ($response->candles as $candle) {
+            $time = $candle->timestamp->copy()->setTimezone('America/New_York');
+            $this->assertSame('2024-01-02', $time->toDateString());
+            $this->assertTrue(
+                $time->toTimeString() >= '04:00:00' && $time->toTimeString() < '09:30:00',
+                "Candle at {$time->toTimeString()} is outside the pre-market session"
+            );
+        }
+    }
+
+    /**
+     * regular=false excludes the regular session (09:30-16:00 ET), which the unfiltered (default)
+     * request for the same window cannot, since the default includes the regular session.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testCandles_regularFalse_excludesRegularSession(): void
+    {
+        // The API rejects a request with no session selected at all ("No session selected. Set
+        // at least one of premarket, regular, postmarket or overnight to true."), so postmarket
+        // is set to true here to keep one session active while regular is excluded. The window
+        // spans the regular session's 16:00 ET close: the unfiltered (default) answer for it
+        // contains candles before 16:00 (the regular session), which the filtered answer must
+        // not, and an empty answer cannot satisfy either.
+        $unfiltered = $this->client->stocks->candles(
+            'AAPL',
+            from: '2024-01-02T15:55:00-05:00',
+            to: '2024-01-02T16:30:00-05:00',
+            resolution: '1'
+        );
+        $this->assertSame('ok', $unfiltered->status);
+        $this->assertNotEmpty($unfiltered->candles);
+
+        $response = $this->client->stocks->candles(
+            'AAPL',
+            from: '2024-01-02T15:55:00-05:00',
+            to: '2024-01-02T16:30:00-05:00',
+            resolution: '1',
+            regular: false,
+            postmarket: true
+        );
+
+        $this->assertSame('ok', $response->status);
+        $this->assertNotEmpty($response->candles);
+        foreach ($response->candles as $candle) {
+            $time = $candle->timestamp->copy()->setTimezone('America/New_York');
+            $this->assertTrue(
+                $time->toTimeString() >= '16:00:00',
+                "Candle at {$time->toTimeString()} is before the regular session's close and should have been excluded"
+            );
+        }
+    }
+
+    /**
+     * postmarket=true returns candles from the post-market session (16:00-20:00 ET), which the
+     * unfiltered (default) request for the same window cannot, since the default only includes
+     * the regular session.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testCandles_postmarketTrue_includesPostMarketSession(): void
+    {
+        $unfiltered = $this->client->stocks->candles(
+            'AAPL',
+            from: '2024-01-02T16:01:00-05:00',
+            to: '2024-01-02T16:30:00-05:00',
+            resolution: '1'
+        );
+        $this->assertEmpty($unfiltered->candles);
+
+        $response = $this->client->stocks->candles(
+            'AAPL',
+            from: '2024-01-02T16:01:00-05:00',
+            to: '2024-01-02T16:30:00-05:00',
+            resolution: '1',
+            postmarket: true
+        );
+
+        $this->assertSame('ok', $response->status);
+        $this->assertNotEmpty($response->candles);
+        foreach ($response->candles as $candle) {
+            $time = $candle->timestamp->copy()->setTimezone('America/New_York');
+            $this->assertSame('2024-01-02', $time->toDateString());
+            $this->assertTrue(
+                $time->toTimeString() >= '16:00:00' && $time->toTimeString() < '20:00:00',
+                "Candle at {$time->toTimeString()} is outside the post-market session"
+            );
+        }
+    }
+
+    /**
+     * overnight=true returns candles from the overnight session (21:00-04:00 ET), which the
+     * unfiltered (default) request for the same window cannot, since none of the other sessions
+     * cover it.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testCandles_overnightTrue_includesOvernightSession(): void
+    {
+        // 2026-12-07 (Monday): overnight trading for equities is a comparatively recent addition,
+        // so a date from early 2024 has no overnight candles even with overnight=true. Use a
+        // recent trading date instead, consistent with the date-only boundary test below.
+        $unfiltered = $this->client->stocks->candles(
+            'AAPL',
+            from: '2026-12-07T21:00:00-05:00',
+            to: '2026-12-07T23:59:00-05:00',
+            resolution: '1'
+        );
+        $this->assertEmpty($unfiltered->candles);
+
+        $response = $this->client->stocks->candles(
+            'AAPL',
+            from: '2026-12-07T21:00:00-05:00',
+            to: '2026-12-07T23:59:00-05:00',
+            resolution: '1',
+            overnight: true
+        );
+
+        $this->assertSame('ok', $response->status);
+        $this->assertNotEmpty($response->candles);
+        foreach ($response->candles as $candle) {
+            $time = $candle->timestamp->copy()->setTimezone('America/New_York');
+            $this->assertSame('2026-12-07', $time->toDateString());
+            $this->assertTrue(
+                $time->toTimeString() >= '21:00:00',
+                "Candle at {$time->toTimeString()} is outside the overnight session"
+            );
+        }
+    }
+
+    /**
+     * With overnight=true, a date-only `from`/`to` selects the trading date, whose overnight
+     * session starts at 21:00 ET on the calendar day before (2026-12-07 is a Monday, so its
+     * overnight session starts Sunday 2026-12-06 at 21:00 ET). The unfiltered (default) request
+     * for the same trading date cannot include candles dated the day before, since it has no
+     * overnight session.
+     */
+    #[\PHPUnit\Framework\Attributes\Group('ci')]
+    public function testCandles_overnightTrue_dateOnlyFromIncludesPriorEveningSession(): void
+    {
+        $unfiltered = $this->client->stocks->candles(
+            'AAPL',
+            from: '2026-12-07',
+            to: '2026-12-07',
+            resolution: '1'
+        );
+        foreach ($unfiltered->candles as $candle) {
+            $this->assertSame(
+                '2026-12-07',
+                $candle->timestamp->copy()->setTimezone('America/New_York')->toDateString()
+            );
+        }
+
+        $response = $this->client->stocks->candles(
+            'AAPL',
+            from: '2026-12-07',
+            to: '2026-12-07',
+            resolution: '1',
+            overnight: true
+        );
+
+        $this->assertSame('ok', $response->status);
+        $this->assertNotEmpty($response->candles);
+        $dates = array_map(
+            fn ($candle) => $candle->timestamp->copy()->setTimezone('America/New_York')->toDateString(),
+            $response->candles
+        );
+        $this->assertContains('2026-12-06', $dates);
+    }
 }

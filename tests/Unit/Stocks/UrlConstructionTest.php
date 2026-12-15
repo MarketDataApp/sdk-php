@@ -772,6 +772,246 @@ class UrlConstructionTest extends TestCase
     }
 
     // ========================================================================
+    // CANDLES ENDPOINT - SESSION PARAMETERS
+    // API: GET /v1/stocks/candles/{resolution}/{symbol}/?premarket=&regular=&postmarket=&overnight=
+    // ========================================================================
+
+    /**
+     * Test candles URL with premarket=true adds parameter.
+     *
+     * API expects: ?premarket=true
+     */
+    public function testCandles_withPremarketTrue_addsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5', premarket: true);
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayHasKey('premarket', $query);
+        $this->assertEquals('true', $query['premarket']);
+    }
+
+    /**
+     * Test candles URL without premarket omits parameter (uses API default of false).
+     */
+    public function testCandles_withoutPremarket_omitsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5');
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayNotHasKey('premarket', $query);
+    }
+
+    /**
+     * Test candles URL with regular=false adds parameter.
+     *
+     * API expects: ?regular=false
+     */
+    public function testCandles_withRegularFalse_addsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5', regular: false);
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayHasKey('regular', $query);
+        $this->assertEquals('false', $query['regular']);
+    }
+
+    /**
+     * Test candles URL without regular omits parameter (uses API default of true).
+     */
+    public function testCandles_withoutRegular_omitsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5');
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayNotHasKey('regular', $query);
+    }
+
+    /**
+     * Test candles URL with postmarket=true adds parameter.
+     *
+     * API expects: ?postmarket=true
+     */
+    public function testCandles_withPostmarketTrue_addsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5', postmarket: true);
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayHasKey('postmarket', $query);
+        $this->assertEquals('true', $query['postmarket']);
+    }
+
+    /**
+     * Test candles URL without postmarket omits parameter (uses API default of false).
+     */
+    public function testCandles_withoutPostmarket_omitsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5');
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayNotHasKey('postmarket', $query);
+    }
+
+    /**
+     * Test candles URL with overnight=true adds parameter.
+     *
+     * API expects: ?overnight=true
+     */
+    public function testCandles_withOvernightTrue_addsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5', overnight: true);
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayHasKey('overnight', $query);
+        $this->assertEquals('true', $query['overnight']);
+    }
+
+    /**
+     * Test candles URL without overnight omits parameter (uses API default of false).
+     */
+    public function testCandles_withoutOvernight_omitsParameter(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles('AAPL', '2024-01-01', '2024-01-02', '5');
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayNotHasKey('overnight', $query);
+    }
+
+    /**
+     * Test candles URL with premarket, regular, postmarket and overnight all set adds all parameters.
+     */
+    public function testCandles_withAllSessionParameters_addsAllParameters(): void
+    {
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode([
+                's' => 'ok',
+                'o' => [150.0],
+                'h' => [155.0],
+                'l' => [149.0],
+                'c' => [154.0],
+                'v' => [1000000],
+                't' => [1234567890]
+            ]))
+        ]);
+
+        $this->client->stocks->candles(
+            'AAPL',
+            '2024-01-01',
+            '2024-01-02',
+            '5',
+            premarket: true,
+            regular: false,
+            postmarket: true,
+            overnight: true
+        );
+
+        $query = $this->parseQuery($this->getLastRequestQuery());
+        $this->assertArrayHasKey('premarket', $query);
+        $this->assertEquals('true', $query['premarket']);
+        $this->assertArrayHasKey('regular', $query);
+        $this->assertEquals('false', $query['regular']);
+        $this->assertArrayHasKey('postmarket', $query);
+        $this->assertEquals('true', $query['postmarket']);
+        $this->assertArrayHasKey('overnight', $query);
+        $this->assertEquals('true', $query['overnight']);
+    }
+
+    // ========================================================================
     // BULK CANDLES ENDPOINT
     // API: GET /v1/stocks/bulkcandles/{resolution}/
     // ========================================================================
