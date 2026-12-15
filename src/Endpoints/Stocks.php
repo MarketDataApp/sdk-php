@@ -414,6 +414,15 @@ class Stocks
      * // Get the 10 daily candles before 2024-01-31
      * $candles = $client->stocks->candles('AAPL', to: '2024-01-31', countback: 10);
      *
+     * // Get 1-minute candles including the pre-market session
+     * $candles = $client->stocks->candles('AAPL', '2024-01-15', '2024-01-15', '1', premarket: true);
+     *
+     * // Get 1-minute candles excluding the regular session (post-market only)
+     * $candles = $client->stocks->candles('AAPL', '2024-01-15', '2024-01-15', '1', regular: false, postmarket: true);
+     *
+     * // Get 1-minute candles including the overnight session
+     * $candles = $client->stocks->candles('AAPL', '2024-01-15', '2024-01-15', '1', overnight: true);
+     *
      * @param string          $symbol        The company's ticker symbol.
      *
      * @param string|null     $from          The leftmost candle on a chart (inclusive). Give `from` or `countback`,
@@ -434,14 +443,41 @@ class Stocks
      *                                       latest candles without `to`. Give `from` or `countback`, not both.
      *
      * @param bool            $extended      Include extended hours trading sessions when returning intraday
-     *                                       candles. Daily resolutions never return extended hours candles. The
-     *                                       default is false.
+     *                                       candles. Daily resolutions never return extended hours candles. Cannot
+     *                                       be combined with `premarket: true`, `postmarket: true`,
+     *                                       `overnight: true` or `regular: false`. The default is false.
      *
      * @param bool            $adjust_splits Adjust historical data for for historical splits and reverse splits.
      *                                       Market Data uses the CRSP methodology for adjustment. Daily candles
      *                                       default: true. Intraday candles default: false.
      *
      * @param Parameters|null $parameters    Universal parameters for all methods (such as format).
+     *
+     * @param bool            $premarket     Include the pre-market session (04:00 to 09:30 ET) in intraday candles.
+     *                                       Intraday resolutions only: daily, weekly, monthly and yearly
+     *                                       resolutions are rejected. Cannot be combined with `extended: true`.
+     *                                       The default is false.
+     *
+     * @param bool            $regular       Include the regular session (09:30 to 16:00 ET, or to the early close)
+     *                                       in intraday candles. Set to false to return only the other sessions you
+     *                                       select. Intraday resolutions only: daily, weekly, monthly and yearly
+     *                                       resolutions are rejected. Cannot be combined with `extended: true`.
+     *                                       The default is true.
+     *
+     * @param bool            $postmarket    Include the post-market session (16:00 to 20:00 ET, or from the early
+     *                                       close to 17:00 ET) in intraday candles. Intraday resolutions only:
+     *                                       daily, weekly, monthly and yearly resolutions are rejected. Cannot be
+     *                                       combined with `extended: true`. The default is false.
+     *
+     * @param bool            $overnight     Include the overnight session (21:00 to 04:00 ET) in intraday candles.
+     *                                       Intraday resolutions only: daily, weekly, monthly and yearly
+     *                                       resolutions are rejected. Cannot be combined with `extended: true`.
+     *                                       When the overnight session is selected (`overnight: true` or
+     *                                       `extended: true`), the candles of a trading date start at 21:00 ET on
+     *                                       the calendar day before it (Sunday for Monday), and a date-only `from`,
+     *                                       `to` or `date` selects trading dates, so `from: '2026-12-07'` includes
+     *                                       the Sunday 21:00 candles. A timestamp stays an instant. The default is
+     *                                       false.
      *
      * @return Candles
      * @throws GuzzleException|ApiException
@@ -454,7 +490,11 @@ class Stocks
         ?int $countback = null,
         bool $extended = false,
         ?bool $adjust_splits = null,
-        ?Parameters $parameters = null
+        ?Parameters $parameters = null,
+        bool $premarket = false,
+        bool $regular = true,
+        bool $postmarket = false,
+        bool $overnight = false
     ): Candles {
         // Validate inputs
         $this->validateNonEmptyString($symbol, 'symbol');
@@ -463,6 +503,10 @@ class Stocks
         $this->validateDateRange($from, $to, $countback);
         $this->validateFromWithoutCountback($from, $countback);
         $this->validateFromOrCountback($from, $countback);
+        $this->validateSessionParameter($resolution, $premarket, 'premarket', $extended);
+        $this->validateSessionParameter($resolution, !$regular, 'regular', $extended);
+        $this->validateSessionParameter($resolution, $postmarket, 'postmarket', $extended);
+        $this->validateSessionParameter($resolution, $overnight, 'overnight', $extended);
 
         // Check if automatic splitting is needed for large intraday date ranges
         if ($this->needsAutomaticSplitting($resolution, $from, $to, $countback)) {
@@ -473,7 +517,11 @@ class Stocks
                 $resolution,
                 $extended,
                 $adjust_splits,
-                $parameters
+                $parameters,
+                $premarket,
+                $regular,
+                $postmarket,
+                $overnight
             );
         }
 
@@ -489,8 +537,75 @@ class Stocks
         if ($adjust_splits !== null) {
             $arguments['adjustsplits'] = $adjust_splits ? 'true' : 'false';
         }
+        $arguments += $this->buildSessionArguments($premarket, $regular, $postmarket, $overnight);
 
         return new Candles($this->execute("candles/{$resolution}/{$symbol}/", $arguments, $parameters), $symbol);
+    }
+
+    /**
+     * Build the query arguments for the candle session parameters, omitting values that match
+     * the API's default.
+     *
+     * @param bool $premarket  Include the pre-market session.
+     * @param bool $regular    Include the regular session.
+     * @param bool $postmarket Include the post-market session.
+     * @param bool $overnight  Include the overnight session.
+     *
+     * @return array<string, string> The query arguments for the session parameters that differ from their default.
+     */
+    protected function buildSessionArguments(bool $premarket, bool $regular, bool $postmarket, bool $overnight): array
+    {
+        $arguments = [];
+        if ($premarket) {
+            $arguments['premarket'] = 'true';
+        }
+        if (!$regular) {
+            $arguments['regular'] = 'false';
+        }
+        if ($postmarket) {
+            $arguments['postmarket'] = 'true';
+        }
+        if ($overnight) {
+            $arguments['overnight'] = 'true';
+        }
+
+        return $arguments;
+    }
+
+    /**
+     * Validate a candle session parameter (`premarket`, `regular`, `postmarket` or `overnight`).
+     *
+     * The API rejects these parameters on non-intraday resolutions and when combined with
+     * `extended: true`.
+     *
+     * @param string $resolution The candle resolution.
+     * @param bool   $isSet      Whether the parameter differs from its default (and so would be sent).
+     * @param string $fieldName  The parameter name, for error messages.
+     * @param bool   $extended   Whether `extended` was requested.
+     *
+     * @return void
+     * @throws \InvalidArgumentException If the parameter is used with a non-intraday resolution or with
+     *                                    `extended: true`.
+     */
+    protected function validateSessionParameter(string $resolution, bool $isSet, string $fieldName, bool $extended): void
+    {
+        if (!$isSet) {
+            return;
+        }
+
+        if (!$this->isIntradayResolution($resolution)) {
+            throw new \InvalidArgumentException(
+                "`{$fieldName}` can only be used with intraday resolutions (minutely or hourly). " .
+                "Got resolution: {$resolution}."
+            );
+        }
+
+        if ($extended) {
+            throw new \InvalidArgumentException(
+                "Cannot combine `{$fieldName}` with `extended: true`. " .
+                "Use `premarket`, `regular`, `postmarket` and `overnight` instead of `extended`."
+            );
+        }
     }
 
     /**
@@ -512,6 +627,10 @@ class Stocks
      * @param bool            $extended      Include extended hours.
      * @param bool|null       $adjust_splits Adjust for splits.
      * @param Parameters|null $parameters    Universal parameters.
+     * @param bool            $premarket     Include the pre-market session.
+     * @param bool            $regular       Include the regular session.
+     * @param bool            $postmarket    Include the post-market session.
+     * @param bool            $overnight     Include the overnight session.
      *
      * @return Candles The merged candles response.
      * @throws \Throwable
@@ -523,7 +642,11 @@ class Stocks
         string $resolution,
         bool $extended,
         ?bool $adjust_splits,
-        ?Parameters $parameters
+        ?Parameters $parameters,
+        bool $premarket = false,
+        bool $regular = true,
+        bool $postmarket = false,
+        bool $overnight = false
     ): Candles {
         // Check format to handle CSV/HTML specially
         $mergedParams = $this->mergeParameters($parameters);
@@ -547,7 +670,11 @@ class Stocks
                 $extended,
                 $adjust_splits,
                 $parameters,
-                $mergedParams
+                $mergedParams,
+                $premarket,
+                $regular,
+                $postmarket,
+                $overnight
             );
         }
 
@@ -567,6 +694,7 @@ class Stocks
             if ($adjust_splits !== null) {
                 $arguments['adjustsplits'] = $adjust_splits ? 'true' : 'false';
             }
+            $arguments += $this->buildSessionArguments($premarket, $regular, $postmarket, $overnight);
 
             $calls[] = [
                 "candles/{$resolution}/{$symbol}/",
@@ -604,6 +732,10 @@ class Stocks
      * @param bool|null       $adjust_splits Adjust for splits.
      * @param Parameters|null $parameters    Original parameters from caller.
      * @param Parameters      $mergedParams  Merged parameters with defaults applied.
+     * @param bool            $premarket     Include the pre-market session.
+     * @param bool            $regular       Include the regular session.
+     * @param bool            $postmarket    Include the post-market session.
+     * @param bool            $overnight     Include the overnight session.
      *
      * @return Candles Candles object containing combined CSV.
      * @throws \Throwable
@@ -616,7 +748,11 @@ class Stocks
         bool $extended,
         ?bool $adjust_splits,
         ?Parameters $parameters,
-        Parameters $mergedParams
+        Parameters $mergedParams,
+        bool $premarket = false,
+        bool $regular = true,
+        bool $postmarket = false,
+        bool $overnight = false
     ): Candles {
         // Validate that filename is not provided with parallel requests
         if ($mergedParams->filename !== null) {
@@ -648,6 +784,7 @@ class Stocks
             if ($adjust_splits !== null) {
                 $arguments['adjustsplits'] = $adjust_splits ? 'true' : 'false';
             }
+            $arguments += $this->buildSessionArguments($premarket, $regular, $postmarket, $overnight);
             $arguments['headers'] = $userRequestedNoHeaders ? 'false' : 'true';
 
             $calls[] = [

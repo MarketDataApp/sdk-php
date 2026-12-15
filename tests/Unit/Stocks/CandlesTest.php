@@ -462,6 +462,146 @@ class CandlesTest extends StocksTestCase
     }
 
     /**
+     * Test candles endpoint with premarket on a non-intraday resolution throws exception.
+     */
+    public function testCandles_premarketWithDailyResolution_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`premarket`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-31',
+            resolution: 'D',
+            premarket: true
+        );
+    }
+
+    /**
+     * Test candles endpoint with regular=false on a non-intraday resolution throws exception.
+     */
+    public function testCandles_regularFalseWithWeeklyResolution_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`regular`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-31',
+            resolution: 'W',
+            regular: false
+        );
+    }
+
+    /**
+     * Test candles endpoint with postmarket on a non-intraday resolution throws exception.
+     */
+    public function testCandles_postmarketWithMonthlyResolution_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`postmarket`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-31',
+            resolution: 'M',
+            postmarket: true
+        );
+    }
+
+    /**
+     * Test candles endpoint with overnight on a non-intraday resolution throws exception.
+     */
+    public function testCandles_overnightWithYearlyResolution_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`overnight`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-31',
+            resolution: 'Y',
+            overnight: true
+        );
+    }
+
+    /**
+     * Test candles endpoint with premarket combined with extended=true throws exception.
+     */
+    public function testCandles_premarketWithExtended_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`premarket`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-02',
+            resolution: '5',
+            premarket: true,
+            extended: true
+        );
+    }
+
+    /**
+     * Test candles endpoint with regular=false combined with extended=true throws exception.
+     */
+    public function testCandles_regularFalseWithExtended_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`regular`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-02',
+            resolution: '5',
+            regular: false,
+            extended: true
+        );
+    }
+
+    /**
+     * Test candles endpoint with postmarket combined with extended=true throws exception.
+     */
+    public function testCandles_postmarketWithExtended_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`postmarket`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-02',
+            resolution: '5',
+            postmarket: true,
+            extended: true
+        );
+    }
+
+    /**
+     * Test candles endpoint with overnight combined with extended=true throws exception.
+     */
+    public function testCandles_overnightWithExtended_throwsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('`overnight`');
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2024-01-01',
+            to: '2024-01-02',
+            resolution: '5',
+            overnight: true,
+            extended: true
+        );
+    }
+
+    /**
      * Test candles endpoint with extended=true parameter.
      */
     public function testCandles_withExtended_success(): void
@@ -513,6 +653,122 @@ class CandlesTest extends StocksTestCase
             to: '2022-09-02',
             resolution: 'D',
             adjust_splits: true
+        );
+
+        $this->assertInstanceOf(Candles::class, $response);
+        $this->assertCount(1, $response->candles);
+    }
+
+    /**
+     * Test candles endpoint with premarket=true parameter.
+     */
+    public function testCandles_withPremarket_success(): void
+    {
+        // Mock response: NOT from real API output (synthetic/test data)
+        $mocked_response = [
+            's' => 'ok',
+            't' => [1662004800],
+            'o' => [156.64],
+            'h' => [158.42],
+            'l' => [154.67],
+            'c' => [157.96],
+            'v' => [74229896]
+        ];
+        $this->setMockResponses([new Response(200, [], json_encode($mocked_response))]);
+
+        $response = $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2022-09-01',
+            to: '2022-09-02',
+            resolution: '5',
+            premarket: true
+        );
+
+        $this->assertInstanceOf(Candles::class, $response);
+        $this->assertCount(1, $response->candles);
+    }
+
+    /**
+     * Test candles endpoint with regular=false parameter.
+     */
+    public function testCandles_withRegularFalse_success(): void
+    {
+        // Mock response: NOT from real API output (synthetic/test data)
+        $mocked_response = [
+            's' => 'ok',
+            't' => [1662004800],
+            'o' => [156.64],
+            'h' => [158.42],
+            'l' => [154.67],
+            'c' => [157.96],
+            'v' => [74229896]
+        ];
+        $this->setMockResponses([new Response(200, [], json_encode($mocked_response))]);
+
+        $response = $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2022-09-01',
+            to: '2022-09-02',
+            resolution: '5',
+            regular: false
+        );
+
+        $this->assertInstanceOf(Candles::class, $response);
+        $this->assertCount(1, $response->candles);
+    }
+
+    /**
+     * Test candles endpoint with postmarket=true parameter.
+     */
+    public function testCandles_withPostmarket_success(): void
+    {
+        // Mock response: NOT from real API output (synthetic/test data)
+        $mocked_response = [
+            's' => 'ok',
+            't' => [1662004800],
+            'o' => [156.64],
+            'h' => [158.42],
+            'l' => [154.67],
+            'c' => [157.96],
+            'v' => [74229896]
+        ];
+        $this->setMockResponses([new Response(200, [], json_encode($mocked_response))]);
+
+        $response = $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2022-09-01',
+            to: '2022-09-02',
+            resolution: '5',
+            postmarket: true
+        );
+
+        $this->assertInstanceOf(Candles::class, $response);
+        $this->assertCount(1, $response->candles);
+    }
+
+    /**
+     * Test candles endpoint with overnight=true parameter.
+     */
+    public function testCandles_withOvernight_success(): void
+    {
+        // Mock response: NOT from real API output (synthetic/test data)
+        $mocked_response = [
+            's' => 'ok',
+            't' => [1662004800],
+            'o' => [156.64],
+            'h' => [158.42],
+            'l' => [154.67],
+            'c' => [157.96],
+            'v' => [74229896]
+        ];
+        $this->setMockResponses([new Response(200, [], json_encode($mocked_response))]);
+
+        $response = $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2022-09-01',
+            to: '2022-09-02',
+            resolution: '5',
+            overnight: true
         );
 
         $this->assertInstanceOf(Candles::class, $response);
