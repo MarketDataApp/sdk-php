@@ -114,7 +114,8 @@ foreach ($bulk->candles as $i => $candle) {
 
 ## Extended Hours Data
 
-Include pre-market and after-hours trading data:
+Include every trading session: overnight, pre-market, regular and post-market. This example selects
+04:00 to 20:00 ET, so it returns the pre-market, regular and post-market candles:
 
 ```php
 $extended = $client->stocks->candles(

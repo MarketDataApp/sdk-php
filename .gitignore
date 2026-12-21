@@ -56,6 +56,7 @@ documentation-tests/*
 release-readiness/*
 docs/*
 !docs/.nojekyll
+!docs/stocks/
 
 # -----------------------------------------------------------------------------
 # OS
