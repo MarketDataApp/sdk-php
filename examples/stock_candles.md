@@ -15,6 +15,7 @@ php examples/stock_candles.php
 - Date range queries
 - Bulk candles for multiple symbols
 - Extended hours (pre-market/after-hours)
+- Individual session selection (pre-market, regular, post-market, overnight)
 - Split-adjusted pricing
 
 ## Available Resolutions
@@ -113,7 +114,8 @@ foreach ($bulk->candles as $i => $candle) {
 
 ## Extended Hours Data
 
-Include pre-market and after-hours trading data:
+Include every trading session: overnight, pre-market, regular and post-market. This example selects
+04:00 to 20:00 ET, so it returns the pre-market, regular and post-market candles:
 
 ```php
 $extended = $client->stocks->candles(
@@ -122,6 +124,45 @@ $extended = $client->stocks->candles(
     to: '2024-01-03 20:00',    // After-hours ends at 8:00 PM ET
     resolution: '15',
     extended: true
+);
+```
+
+## Session Parameters
+
+For finer control than `extended`, select individual intraday sessions with `premarket`, `regular`,
+`postmarket` and `overnight`. Each is intraday-only (daily, weekly, monthly and yearly resolutions are
+rejected) and none can be combined with `extended: true`:
+
+```php
+// Pre-market only (04:00-09:30 ET)
+$premarket = $client->stocks->candles(
+    symbol: 'AAPL',
+    from: '2024-01-03 04:00',
+    to: '2024-01-03 09:29',
+    resolution: '5',
+    premarket: true,
+    regular: false
+);
+
+// Regular session plus the post-market session (16:00-20:00 ET)
+$postmarket = $client->stocks->candles(
+    symbol: 'AAPL',
+    from: '2024-01-03 09:30',
+    to: '2024-01-03 20:00',
+    resolution: '15',
+    postmarket: true
+);
+
+// Overnight session only (21:00-04:00 ET). A date-only `from`/`to` selects the trading
+// date, whose overnight session starts at 21:00 ET the calendar day before (Sunday for
+// Monday). Overnight trading is a comparatively recent addition, so use a recent date.
+$overnight = $client->stocks->candles(
+    symbol: 'AAPL',
+    from: '2026-12-07',
+    to: '2026-12-07',
+    resolution: '15',
+    regular: false,
+    overnight: true
 );
 ```
 

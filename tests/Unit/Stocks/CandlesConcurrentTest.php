@@ -780,6 +780,117 @@ class CandlesConcurrentTest extends StocksTestCase
     }
 
     /**
+     * Test concurrent candles with session parameters (premarket, regular, postmarket, overnight).
+     */
+    public function testCandles_automaticConcurrent_withSessionParameters(): void
+    {
+        // Mock response: FROM real API output (captured on 2026-01-23)
+        // curl "https://api.marketdata.app/v1/stocks/candles/5/AAPL/?from=2022-01-03&to=2022-01-03" (first 2 candles)
+        $response1 = [
+            's' => 'ok',
+            't' => [1641220200, 1641220500],
+            'o' => [177.83, 178.97],
+            'h' => [179.31, 180.4],
+            'l' => [177.71, 178.92],
+            'c' => [178.965, 180.33],
+            'v' => [3342579, 2482107],
+        ];
+
+        // Mock response: FROM real API output (captured on 2026-01-23)
+        // curl "https://api.marketdata.app/v1/stocks/candles/5/AAPL/?from=2023-01-03&to=2023-01-03" (first 2 candles)
+        $response2 = [
+            's' => 'ok',
+            't' => [1672756200, 1672756500],
+            'o' => [130.28, 129.83],
+            'h' => [130.6999, 130.68],
+            'l' => [129.44, 129.53],
+            'c' => [129.84, 130.5],
+            'v' => [3826842, 2219751],
+        ];
+
+        $history = [];
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], json_encode($response1)),
+            new Response(200, [], json_encode($response2)),
+        ], $history);
+
+        $result = $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2022-01-01',
+            to: '2023-12-31',
+            resolution: '5',
+            premarket: true,
+            regular: false,
+            postmarket: true,
+            overnight: true
+        );
+
+        $this->assertInstanceOf(Candles::class, $result);
+        $this->assertEquals('ok', $result->status);
+        $this->assertCount(4, $result->candles);
+
+        // Verify every chunked request carries all four session parameters
+        $this->assertCount(2, $history);
+        foreach ($history as $index => $entry) {
+            $query = [];
+            parse_str($entry['request']->getUri()->getQuery(), $query);
+            $this->assertArrayHasKey('premarket', $query, "Request $index should include premarket");
+            $this->assertEquals('true', $query['premarket'], "Request $index premarket should equal true");
+            $this->assertArrayHasKey('regular', $query, "Request $index should include regular");
+            $this->assertEquals('false', $query['regular'], "Request $index regular should equal false");
+            $this->assertArrayHasKey('postmarket', $query, "Request $index should include postmarket");
+            $this->assertEquals('true', $query['postmarket'], "Request $index postmarket should equal true");
+            $this->assertArrayHasKey('overnight', $query, "Request $index should include overnight");
+            $this->assertEquals('true', $query['overnight'], "Request $index overnight should equal true");
+        }
+    }
+
+    /**
+     * Test that session parameters (premarket, regular, postmarket, overnight) are sent on
+     * every chunked request when automatic splitting occurs with CSV format
+     * (candlesConcurrentCsv).
+     */
+    public function testCandles_automaticConcurrent_csvFormat_withSessionParameters(): void
+    {
+        // Mock response: NOT from real API output (synthetic CSV response for testing)
+        $csvResponse1 = "t,o,h,l,c,v\n1641220200,177.83,179.31,177.71,178.965,3342579";
+        $csvResponse2 = "1672756200,130.28,130.6999,129.44,129.84,3826842";
+
+        $history = [];
+        $this->setMockResponsesWithHistory([
+            new Response(200, [], $csvResponse1),
+            new Response(200, [], $csvResponse2),
+        ], $history);
+
+        $this->client->stocks->candles(
+            symbol: 'AAPL',
+            from: '2022-01-01',
+            to: '2023-12-31',
+            resolution: '5',
+            premarket: true,
+            regular: false,
+            postmarket: true,
+            overnight: true,
+            parameters: new Parameters(format: Format::CSV)
+        );
+
+        // Verify every chunked request carries all four session parameters
+        $this->assertCount(2, $history);
+        foreach ($history as $index => $entry) {
+            $query = [];
+            parse_str($entry['request']->getUri()->getQuery(), $query);
+            $this->assertArrayHasKey('premarket', $query, "Request $index should include premarket");
+            $this->assertEquals('true', $query['premarket'], "Request $index premarket should equal true");
+            $this->assertArrayHasKey('regular', $query, "Request $index should include regular");
+            $this->assertEquals('false', $query['regular'], "Request $index regular should equal false");
+            $this->assertArrayHasKey('postmarket', $query, "Request $index should include postmarket");
+            $this->assertEquals('true', $query['postmarket'], "Request $index postmarket should equal true");
+            $this->assertArrayHasKey('overnight', $query, "Request $index should include overnight");
+            $this->assertEquals('true', $query['overnight'], "Request $index overnight should equal true");
+        }
+    }
+
+    /**
      * Test that small intraday range does NOT trigger splitting.
      */
     public function testCandles_smallIntradayRange_noSplitting(): void

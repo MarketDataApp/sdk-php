@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Stocks::candles()` takes four new boolean parameters to filter intraday candles by session: `premarket`,
+  `regular`, `postmarket`, and `overnight` (API release 5.0.0). They default to match the API's defaults (`regular`
+  is true, the others false), so existing calls are unchanged.
+
 ### Fixed
 
 - `$client->stocks->earnings('AAPL', countback: 4)` now returns the four latest reports up to today. Without
